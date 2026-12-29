@@ -1,0 +1,36 @@
+# DPO on top of the SFT model. All DPO runs share every setting except data (ultrafeedback) and beta (0.1).
+# Reference model = the frozen SFT model (reference_model_path unset -> load(model)).
+model: checkpoints/sft
+train: true
+train_mode: dpo
+train_type: lora
+num_layers: -1                 # LoRA on every linear layer of all 28 blocks
+lora_parameters:
+  rank: 64
+  scale: 2.0                   # mlx scale = alpha / rank (alpha 128)
+  dropout: 0.0
+dpo_cpo_loss_type: sigmoid     # standard DPO: -log sigmoid(beta * margin)
+beta: 0.1
+data: data/processed/dpo_ultrafeedback
+max_seq_length: 1600           # prompt <=512 + answer <=1024 tokens
+batch_size: 4                  # 4 pairs = 8 sequences per micro-batch
+gradient_accumulation_steps: 8 # effective 32 pairs per optimizer step
+epochs: 1                      # 10,000 pairs -> 2,500 micro-batches -> 312 optimizer steps
+optimizer: adamw
+optimizer_config:
+  adamw:
+    weight_decay: 0.0
+learning_rate: 5.0e-6
+lr_schedule:
+  name: cosine_decay
+  warmup: 30                   # ~10% of optimizer steps
+  warmup_init: 0.0
+  arguments: [5.0e-6, 282, 5.0e-7]
+grad_checkpoint: true
+seed: 42
+steps_per_report: 20
+steps_per_eval: 500
+val_batches: 50                # all 200 validation pairs
+save_every: 1250
+adapter_path: checkpoints/dpo_ultrafeedback_b0.1
+fuse: true

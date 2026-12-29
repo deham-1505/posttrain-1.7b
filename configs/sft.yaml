@@ -7,8 +7,14 @@ data: data/processed/sft
 mask_prompt: true           # loss only on the final assistant turn
 max_seq_length: 2048
 batch_size: 4
-gradient_accumulation_steps: 16  # effective batch = 64 conversations
-epochs: 1                   # 50,000 / 4 = 12,500 micro-batches = 781 optimizer steps
+# NOTE (found after the run): mlx_lm_lora ignores this YAML key when launched via
+# `mlx_lm_lora.train -c` (its CLI default of 1 wins), so the SFT run that produced
+# checkpoints/sft actually used accumulation 1: batch 4, 12,500 optimizer steps, LR warmup
+# 25 steps -> cosine to 2e-6 by step 781 -> constant 2e-6 for the remaining ~11.7k steps,
+# batches drawn with replacement. Kept at 16 here so the file is the exact one that ran;
+# `mlx_lm_lora.train -c configs/sft.yaml` reproduces that run. scripts/train.py fixes this.
+gradient_accumulation_steps: 16  # intended: effective batch 64 (NOT applied, see note)
+epochs: 1                   # 50,000 / 4 = 12,500 micro-batches
 optimizer: adamw
 optimizer_config:
   adamw:
