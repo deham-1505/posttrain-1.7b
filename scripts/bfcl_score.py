@@ -6,7 +6,12 @@ Adapter: our models answer in text. We accept both tool-call styles a model migh
   Qwen:      <tool_call>{"name": ..., "arguments": {...}}</tool_call>   (one per call)
   SmolTalk:  <tool_call>[{"name": ..., "arguments": {...}}, ...]</tool_call>
 and, if no tags are present, a bare JSON object/list of the same shape.
-Anything unparseable counts as wrong. Prints a JSON line of scores; writes per-item
+Lenient fallback (applied identically to every model): if a block is not valid JSON, we pull
+out every complete top-level {...} object inside it (json raw_decode). This rescues calls with
+mismatched brackets, e.g. our SFT model mixes the two conventions above and writes
+`<tool_call>\n\n{"name": ...}]</tool_call>`. The share of answers that parse strictly is
+reported separately as bfcl_format_valid, so the rescue stays visible.
+Anything still unparseable counts as wrong. Prints a JSON line of scores; writes per-item
 verdicts next to the input file.
 """
 import json
@@ -28,13 +33,31 @@ def load(path):
         return {d["id"]: d for d in map(json.loads, f) if d}
 
 
-def decode(text):
+def json_objects(s):
+    """Every complete top-level JSON object in s, ignoring stray characters around them."""
+    dec, i, objs = json.JSONDecoder(), 0, []
+    while (i := s.find("{", i)) != -1:
+        try:
+            obj, end = dec.raw_decode(s, i)
+            objs.append(obj)
+            i = end
+        except json.JSONDecodeError:
+            i += 1
+    return objs
+
+
+def decode(text, lenient=False):
     blocks = re.findall(r"<tool_call>(.*?)</tool_call>", text, flags=re.S)
     if not blocks:
         blocks = [text.strip()]
     calls = []
     for b in blocks:
-        obj = json.loads(b.strip())
+        try:
+            obj = json.loads(b.strip())
+        except json.JSONDecodeError:
+            if not lenient:
+                raise
+            obj = json_objects(b)
         calls.extend(obj if isinstance(obj, list) else [obj])
     out = []
     for c in calls:
@@ -48,6 +71,7 @@ def decode(text):
 def main(path):
     outs = [json.loads(l) for l in open(path) if l.strip()]
     per_cat, verdicts = {}, []
+    n_strict = n_all = 0
     for cat in CATS:
         items = [o for o in outs if o["category"] == cat]
         if not items:
@@ -57,20 +81,29 @@ def main(path):
         ok = 0
         for o in items:
             try:
-                decoded = decode(o["text"])
+                decode(o["text"])
+                strict_ok = True
+            except Exception:
+                strict_ok = False
+            n_strict += strict_ok
+            n_all += 1
+            try:
+                decoded = decode(o["text"], lenient=True)
                 r = ast_checker(qs[o["id"]]["function"], decoded, ans[o["id"]]["ground_truth"],
                                 Language.PYTHON, cat, MODEL_NAME)
                 valid, err = r["valid"], r.get("error_type")
             except Exception as e:  # unparseable output
                 valid, err = False, f"decode_error:{type(e).__name__}"
             ok += valid
-            verdicts.append({"id": o["id"], "valid": valid, "error_type": err})
+            verdicts.append({"id": o["id"], "valid": valid, "error_type": err,
+                             "strict_format": strict_ok})
         per_cat[cat] = 100 * ok / len(items)
     with open(path.replace(".jsonl", "_verdicts.jsonl"), "w") as f:
         for v in verdicts:
             f.write(json.dumps(v) + "\n")
     scores = {f"bfcl_{c}": v for c, v in per_cat.items()}
     scores["bfcl_ast_avg"] = sum(per_cat.values()) / len(per_cat)
+    scores["bfcl_format_valid"] = 100 * n_strict / n_all
     print(json.dumps(scores))
 
 
