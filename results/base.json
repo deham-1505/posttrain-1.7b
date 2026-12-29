@@ -1,0 +1,57 @@
+{
+  "scores": {
+    "tinymmlu_acc": 39.0,
+    "ifeval_prompt_strict": 17.190388170055453,
+    "ifeval_inst_strict": 30.695443645083934,
+    "ifeval_prompt_loose": 18.299445471349355,
+    "ifeval_inst_loose": 32.014388489208635,
+    "gsm8k_flexible": 73.54056103108415,
+    "gsm8k_strict": 27.445034116755117,
+    "bfcl_simple_python": 0.0,
+    "bfcl_multiple": 0.0,
+    "bfcl_parallel": 0.0,
+    "bfcl_parallel_multiple": 0.0,
+    "bfcl_ast_avg": 0.0,
+    "alpaca_winrate": 2.6798527532688636,
+    "alpaca_winrate_discrete": 2.857142857142857,
+    "alpaca_order_agreement": 97.26708074534162,
+    "alpaca_avg_chars": 4151.925465838509,
+    "alpaca_ref_avg_chars": 2049.3962732919254
+  },
+  "stats": {
+    "tinymmlu": {
+      "gen_minutes": 0.1
+    },
+    "bfcl": {
+      "avg_output_tokens": 304.362,
+      "hit_max_tokens_pct": 53.2,
+      "gen_minutes": 3.8
+    },
+    "alpaca": {
+      "avg_output_tokens": 1104.7627329192546,
+      "hit_max_tokens_pct": 66.33540372670808,
+      "gen_minutes": 8.4,
+      "judge_minutes": 66.3
+    }
+  },
+  "name": "base",
+  "model": "models/Qwen3-1.7B-Base",
+  "git_commit": "1d112e5",
+  "date": "2026-12-29",
+  "settings": {
+    "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
+    "stop_token_ids": [
+      151645,
+      151643
+    ],
+    "temperature": 0.0,
+    "batch_size": 64,
+    "max_tokens": {
+      "ifeval": 1280,
+      "gsm8k": 512,
+      "alpaca": 1536,
+      "bfcl": 512
+    },
+    "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+  }
+}

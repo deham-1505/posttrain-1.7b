@@ -1,0 +1,29 @@
+# SFT: Qwen3-1.7B-Base on 50k SmolTalk conversations (data/processed/sft), 1 epoch.
+model: models/Qwen3-1.7B-Base
+train: true
+train_mode: sft
+train_type: full            # full fine-tuning (all 1.72B weights), as in Tülu 3
+data: data/processed/sft
+mask_prompt: true           # loss only on the final assistant turn
+max_seq_length: 2048
+batch_size: 4
+gradient_accumulation_steps: 16  # effective batch = 64 conversations
+epochs: 1                   # 50,000 / 4 = 12,500 micro-batches = 781 optimizer steps
+optimizer: adamw
+optimizer_config:
+  adamw:
+    weight_decay: 0.0
+learning_rate: 2.0e-5
+lr_schedule:
+  name: cosine_decay
+  warmup: 25                # optimizer steps
+  warmup_init: 0.0
+  arguments: [2.0e-5, 756, 2.0e-6]
+grad_checkpoint: true
+seed: 42
+steps_per_report: 40
+steps_per_eval: 1000
+val_batches: 25
+save_every: 1000
+adapter_path: checkpoints/sft
+fuse: true                  # for full FT: save a loadable model folder at adapter_path

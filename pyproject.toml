@@ -9,3 +9,8 @@ dependencies = [
     "mlx-lm-lora>=5.10.2",
     "setuptools<82",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
