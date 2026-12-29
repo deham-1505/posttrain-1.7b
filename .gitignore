@@ -1,6 +1,9 @@
-.venv/
-models/
-data/
-checkpoints/
-__pycache__/
 .DS_Store
+.venv-bfcl/
+.venv/
+__pycache__/
+checkpoints/
+data/
+logs/
+models/
+results/outputs/
