@@ -37,13 +37,15 @@ template's `tools=` field, AST-checked with bfcl-eval 2026.3.23.
 **AlpacaEval 2 prompts, local judge: Gemma-3-27B-it QAT 4-bit**, pairwise vs the GPT-4 Turbo
 reference outputs, both orders averaged, no length control.
 
-| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg | AlpacaEval WR (local judge) | Avg chars |
-|---|---|---|---|---|---|---|---|---|
-| Qwen3-1.7B-Base | 17.2 | 30.7 | 73.5 | 27.4 | 39.0 | 0.0 | 2.7 | 4152 |
-| Qwen3-1.7B (official, non-thinking) | 67.7 | 75.9 | 79.9 | 77.3 | 46.0 | 85.2 | 46.0 | 2593 |
+| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg (lenient parse) | BFCL format valid % | AlpacaEval WR (local judge) | Avg chars |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen3-1.7B-Base | 17.2 | 30.7 | 73.5 | 27.4 | 39.0 | 20.9 | 0.0 | 2.7 | 4152 |
+| Qwen3-1.7B (official, non-thinking) | 67.7 | 75.9 | 79.9 | 77.3 | 46.0 | 85.2 | 98.2 | 46.0 | 2593 |
 
 BFCL per category (official): simple_python 91.8, multiple 90.5, parallel 80.0, parallel_multiple 78.5.
-Base: 0 in every category (no tool-call format; 53% of BFCL answers hit max tokens).
+Base: 0 under strict parsing; 20.9 with the lenient parser (commit cb48f7e, see Phase 2 notes): it
+sometimes writes a correct `{"name", "arguments"}` object after junk such as `工具调用:`, never inside
+`<tool_call>` tags. 53% of base BFCL answers hit max tokens.
 
 Observations:
 - The base model already solves most GSM8K problems (73.5 flexible): the math ability comes from
@@ -56,3 +58,41 @@ Observations:
 - Failed run kept for the record: the first base/official eval attempt crashed with a Metal OOM
   because an SFT smoke run was started on the GPU at the same time. Cached generations survived;
   rule since then: one GPU job at a time.
+
+## Phase 2: SFT (2026-12-29, commit e84e50c)
+
+- Base checkpoint: models/Qwen3-1.7B-Base. Output: checkpoints/sft (full weights, finalized with
+  the official tokenizer/chat template, eos `<|im_end|>`).
+- Data: data/processed/sft, 50,000 train / 500 valid SmolTalk (all subsets except longalign),
+  seed 42, ≤2048 tokens, thinking-off chat template. Decontamination (13-gram, all 5 eval sets)
+  removed 870 (smol-constraints×IFEval 852, apigen×BFCL 12, magpie×BFCL 3, others 3). 38.1M tokens,
+  of which 14.2M are trained (last assistant turn only, mask_prompt).
+- Hyperparameters (configs/sft.yaml): full fine-tune, AdamW (wd 0), lr 2e-5, 25 warmup steps then
+  cosine to 2e-6, batch 4 × grad-accum 16 = 64 sequences, 1 epoch = 12,500 micro-batches /
+  781 optimizer steps, max_seq_length 2048, grad checkpointing, seed 42.
+- Wall time 6 h 59 min (25,126 s; ~0.5 it/s, ~700 tok/s). Peak memory 23.1 GB (MLX).
+- Loss: train 0.78 (step 160) → 0.64 (final); val 0.757 (1k) → 0.688 (final), noisy in between
+  (0.69–0.78; only 100 validation sequences).
+- Failed attempt kept: smoke run at batch 8 × accum 8 → Metal OOM (float32 logits over the 152k
+  vocabulary); batch 4 × accum 16 fits.
+
+| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg | BFCL format valid % | AlpacaEval WR (local judge) | Avg chars |
+|---|---|---|---|---|---|---|---|---|---|
+| SFT | 37.2 | 49.2 | 68.7 | 51.1 | 51.0 | 66.3 | 0.0 | 3.8 | 1394 |
+
+BFCL per category (SFT, lenient): simple 87.0, multiple 82.5, parallel 51.0, parallel_multiple 44.5.
+
+Notes / error analysis:
+- **BFCL format mismatch.** SmolTalk's apigen data lists tools in the system prompt and answers
+  `<tool_call>[{...}]</tool_call>`; our eval passes tools through Qwen's official `tools=` template,
+  which instructs `<tool_call>\n{...}\n</tool_call>`. The SFT model blends both and writes
+  `<tool_call>\n\n{...}]</tool_call>` (opening `[` missing), so strict parsing gives 0.0 on every
+  item. The calls themselves are mostly right. Fix (commit cb48f7e): a lenient fallback that
+  extracts complete JSON objects, applied to every model, with the strict format-valid rate
+  reported next to it. Base/official were re-scored from cached generations (official unchanged).
+- **GSM8K flexible dropped 73.5 → 68.7.** SFT answers are much shorter (182 tokens avg) and the
+  model loses some of the base model's math. Strict format rose 27.4 → 51.1.
+- **Repetition.** 14% of IFEval and 9% of AlpacaEval answers hit max tokens, mostly greedy
+  repetition loops (e.g. a list repeating the same item). Hallucinated facts are common in
+  AlpacaEval answers, which explains the low win rate vs GPT-4 Turbo references.
+- tinyMMLU 39 → 51 (above the official 46) is within noise for 100 items (SE ≈ 5 points).

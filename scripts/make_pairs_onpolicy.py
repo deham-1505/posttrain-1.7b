@@ -1,6 +1,6 @@
 """Step 2 of DPO data: on-policy pairs from our own SFT model, labelled by the local judge.
 
-    python scripts/make_pairs_onpolicy.py --model checkpoints/sft/fused --stage generate
+    python scripts/make_pairs_onpolicy.py --model checkpoints/sft --stage generate
     python scripts/make_pairs_onpolicy.py --stage judge
     python scripts/make_pairs_onpolicy.py --stage build --n-pairs 10000
 
@@ -34,8 +34,8 @@ def done_ids(path):
     return {r["id"] for r in read_jsonl(path)} if path.exists() else set()
 
 
-def stage_generate(model_path, chunk=1024):
-    pool = read_jsonl(P / "dpo_pool.jsonl")
+def stage_generate(model_path, chunk=1024, limit=None):
+    pool = read_jsonl(P / "dpo_pool.jsonl")[:limit]
     done = done_ids(GEN)
     todo = [p for p in pool if p["id"] not in done]
     model, tok = load_model(model_path)
@@ -52,16 +52,16 @@ def stage_generate(model_path, chunk=1024):
     free(model, tok)
 
 
-def stage_judge():
+def stage_judge(limit=None):
     from judge import Judge
-    pool = {p["id"]: p for p in read_jsonl(P / "dpo_pool.jsonl")}
+    pool = {p["id"]: p for p in read_jsonl(P / "dpo_pool.jsonl")[:limit]}
     gens = read_jsonl(GEN)
     done = done_ids(JUDGED)
     j = Judge(PAIR_JUDGE)
     t0, n = time.time(), 0
     with open(JUDGED, "a") as f:
         for g in gens:
-            if g["id"] in done:
+            if g["id"] in done or g["id"] not in pool:
                 continue
             if g["a"]["hit_limit"] or g["b"]["hit_limit"] or g["a"]["text"].strip() == g["b"]["text"].strip():
                 r = {"skipped": True}  # unusable pair; no need to spend judge time
@@ -129,8 +129,12 @@ def stage_build(n_pairs):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=["generate", "judge", "build"], required=True)
-    ap.add_argument("--model", default=str(ROOT / "checkpoints" / "sft" / "fused"))
+    ap.add_argument("--model", default=str(ROOT / "checkpoints" / "sft"))
     ap.add_argument("--n-pairs", type=int, default=10_000)
+    ap.add_argument("--limit", type=int, help="smoke run: first N pool prompts, *_smoke files")
     a = ap.parse_args()
-    {"generate": lambda: stage_generate(a.model), "judge": stage_judge,
+    if a.limit:
+        GEN, JUDGED = P / "onpolicy_generations_smoke.jsonl", P / "onpolicy_judged_smoke.jsonl"
+    {"generate": lambda: stage_generate(a.model, limit=a.limit),
+     "judge": lambda: stage_judge(a.limit),
      "build": lambda: stage_build(a.n_pairs)}[a.stage]()

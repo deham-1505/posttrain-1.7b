@@ -16,7 +16,8 @@
     "alpaca_winrate_discrete": 45.962732919254655,
     "alpaca_order_agreement": 81.86335403726709,
     "alpaca_avg_chars": 2593.1875776397515,
-    "alpaca_ref_avg_chars": 2049.3962732919254
+    "alpaca_ref_avg_chars": 2049.3962732919254,
+    "bfcl_format_valid": 98.2
   },
   "stats": {
     "ifeval": {
@@ -46,7 +47,7 @@
   },
   "name": "official",
   "model": "models/Qwen3-1.7B",
-  "git_commit": "1d112e5",
+  "git_commit": "cb48f7e",
   "date": "2026-12-29",
   "settings": {
     "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",

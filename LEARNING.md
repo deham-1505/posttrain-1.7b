@@ -83,3 +83,29 @@ moves much less.
 whichever comes first (P = 0.999). Fix: judge every pair in both orders and average, which turns
 the identical case into exactly 0.5. Length bias exists too; I report average answer length next to
 every win rate instead of hiding it.
+
+## Phase 2: Supervised fine-tuning (SFT)
+
+**What SFT does.** Show the model 50k example conversations and train it with plain next-token
+cross-entropy, but only on the assistant's tokens (loss masking). The prompt tokens are context;
+the model isn't graded on predicting the user's words. This teaches the *format*: the chat
+template, answering the question that was asked, and, crucially, emitting `<|im_end|>` to stop.
+
+**Full fine-tune, not LoRA.** At 1.7B parameters, full fine-tuning fits in 64 GB (peak 23 GB with
+gradient checkpointing and batch 4). The memory hog was the logits: 4 × 2048 tokens × 152k vocab
+in float32 is ~5 GB alone, which is why batch 8 ran out of memory. Gradient accumulation (16
+micro-batches per optimizer step) gives an effective batch of 64 without the memory.
+
+**Decontamination.** Every training example was checked for 13-word overlaps with every eval set;
+870 were removed, 852 of them from SmolTalk's constraint-following subset, which is built from
+IFEval-style templates. That's honest but costs us IFEval points.
+
+**What it bought (and cost).** Base → SFT: IFEval 17 → 37, BFCL calls 0 → 66, the model now stops
+and follows the format. But GSM8K went *down* (73.5 → 68.7): the SFT answers are shorter, and
+imitating SmolTalk's style cost some of the base model's math reasoning. AlpacaEval barely moved
+(2.7 → 3.8): the answers are fluent but hallucinate, and greedy decoding sometimes loops.
+
+**Lesson about evaluation.** BFCL first came out as 0.0 for the SFT model. The calls were right,
+but the model mixed two tool-call formats (SmolTalk's training format and Qwen's template), so the
+brackets didn't match. A score of zero was a *format* failure, not a capability failure. I fixed the
+parser for every model and report the strict format rate separately, so the issue stays visible.
