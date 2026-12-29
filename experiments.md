@@ -67,9 +67,21 @@ Observations:
   seed 42, ≤2048 tokens, thinking-off chat template. Decontamination (13-gram, all 5 eval sets)
   removed 870 (smol-constraints×IFEval 852, apigen×BFCL 12, magpie×BFCL 3, others 3). 38.1M tokens,
   of which 14.2M are trained (last assistant turn only, mask_prompt).
-- Hyperparameters (configs/sft.yaml): full fine-tune, AdamW (wd 0), lr 2e-5, 25 warmup steps then
-  cosine to 2e-6, batch 4 × grad-accum 16 = 64 sequences, 1 epoch = 12,500 micro-batches /
-  781 optimizer steps, max_seq_length 2048, grad checkpointing, seed 42.
+- Hyperparameters **as actually run** (configs/sft.yaml via `mlx_lm_lora.train -c`): full fine-tune,
+  AdamW (wd 0), batch 4, **gradient accumulation 1** (not the configured 16, see correction below),
+  12,500 optimizer steps, lr warmup 25 steps → 2e-5, cosine to 2e-6 by step 781, then constant
+  2e-6 for the remaining ~11.7k steps; batches drawn at random with replacement; max_seq_length
+  2048, grad checkpointing, seed 42.
+- **Correction (found 2026-12-30, during the DPO smoke run):** mlx_lm_lora only applies a YAML key
+  when its CLI flag is None, and `--gradient-accumulation-steps` defaults to 1, so
+  `gradient_accumulation_steps: 16` was silently ignored. Evidence: the logged lr changes every
+  micro-batch (step 640 shows 3.54e-6, exactly the schedule value at step 640). Also, its
+  SFT/DPO loops call `next(iterate_batches(...))` each step, re-shuffling every time, so batches are
+  sampled with replacement (~37% of examples unseen in "1 epoch"). The SFT run is still a valid,
+  reproducible run, just with different hyperparameters than intended; rerunning it would cost
+  ~11 h (SFT + regenerating on-policy pairs), so it is kept and reported as run. From DPO on, all
+  training goes through scripts/train.py, which fixes both issues (verified: lr now changes only
+  every N micro-batches).
 - Wall time 6 h 59 min (25,126 s; ~0.5 it/s, ~700 tok/s). Peak memory 23.1 GB (MLX).
 - Loss: train 0.78 (step 160) → 0.64 (final); val 0.757 (1k) → 0.688 (final), noisy in between
   (0.69–0.78; only 100 validation sequences).
@@ -96,3 +108,21 @@ Notes / error analysis:
   repetition loops (e.g. a list repeating the same item). Hallucinated facts are common in
   AlpacaEval answers, which explains the low win rate vs GPT-4 Turbo references.
 - tinyMMLU 39 → 51 (above the official 46) is within noise for 100 items (SE ≈ 5 points).
+
+## Phase 3: DPO data (2026-12-30, commit 53c99d5)
+
+Prompt pool: data/processed/dpo_pool.jsonl, 16,000 UltraFeedback (binarized, train_prefs) prompts,
+seed 42. Filters: ties/identical removed 2,519; too long (prompt >512 or answer >1024 tokens)
+1,208; contaminated (13-gram vs all eval sets) 9 (AlpacaEval 6, BFCL 3).
+
+On-policy pairs (scripts/make_pairs_onpolicy.py):
+- generate: checkpoints/sft writes 2 answers per prompt, temperature 0.8, max 1024 tokens, seeds
+  1000+chunk / 2000+chunk. 16,000 × 2 answers in 98 min.
+- judge: Qwen3-30B-A3B-Instruct-2507 (4-bit), next-token A/B log-probs, both orders. 16,000 pairs
+  in 82.5 min (0.31 s/pair).
+- build: 1,288 skipped (truncated or identical), 3,599 dropped (judge orders disagree), 11,113
+  kept (75.5% agreement among judged). First 10,000 → train, next 200 → valid.
+- The UltraFeedback dataset uses exactly the same 10,200 prompts with UltraFeedback's own
+  chosen/rejected answers.
+- Length: on-policy chosen 1,135 vs rejected 915 chars (chosen longer in 61.9%); UltraFeedback
+  chosen 1,299 vs rejected 1,095 (56.7%). Both have a length bias, on-policy slightly more.
