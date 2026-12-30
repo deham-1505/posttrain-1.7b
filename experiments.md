@@ -162,3 +162,31 @@ Observations:
 - Both chosen and rejected log-probs fall during training (rewards negative), the usual DPO
   pattern; on-policy moves them much more (its pairs are closer to the policy).
 - Decision: β sweep on the **on-policy** data (better on the preference metric).
+
+## Phase 3: DPO β sweep on on-policy data (2026-12-30, configs/dpo_onpolicy_b{0.05,0.3}.yaml)
+
+Identical to the on-policy β0.1 run except β.
+
+| β | Wall | Peak mem | Final val loss | Val margin | Val chosen / rejected reward |
+|---|---|---|---|---|---|
+| 0.05 | 65.9 min | 31.3 GB | 0.524 | 0.74 | -1.39 / -2.13 |
+| 0.1 | 66.3 min | 31.3 GB | 0.521 | 0.83 | -1.35 / -2.19 |
+| 0.3 | 63.7 min | 33.0 GB | 0.530 | 0.83 | -0.08 / -0.90 |
+
+| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg | AlpacaEval WR (local judge) | Avg chars | IFEval hit max % |
+|---|---|---|---|---|---|---|---|---|---|
+| SFT | 37.2 | 49.2 | 68.7 | 51.1 | 51.0 | 66.3 | 3.8 | 1394 | 14.2 |
+| on-policy β0.05 | 33.6 | 46.3 | 69.8 | 51.7 | 56.0 | 22.1 | **15.7** | 1877 | 15.7 |
+| on-policy β0.1 | 33.8 | 45.9 | 71.0 | 50.0 | 55.0 | 26.6 | 12.9 | 2064 | 25.3 |
+| on-policy β0.3 | 37.3 | 49.8 | 71.5 | 48.4 | 51.0 | 58.2 | 7.4 | 1598 | 13.5 |
+
+(Rewards are β-scaled, so their magnitudes are not comparable across β.)
+
+Observations:
+- Clear trade-off: lower β = further from the SFT reference = larger preference gain (AlpacaEval
+  7.4 → 12.9 → 15.7) and larger alignment tax (BFCL 58 → 27 → 22; IFEval 37 → 34).
+- Not just length: β0.05 writes shorter answers than β0.1 (1877 vs 2064 chars) and wins more.
+- β0.3 is the balanced point: SFT-level IFEval, BFCL −8, GSM8K +2.8, AlpacaEval roughly doubled.
+- **Decision:** GRPO starts from **on-policy β0.05**, the best DPO model on DPO's target metric
+  (AlpacaEval). The BFCL regression is carried forward and reported; β0.3 is the documented
+  balanced alternative.

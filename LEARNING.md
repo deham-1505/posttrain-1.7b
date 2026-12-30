@@ -109,3 +109,35 @@ imitating SmolTalk's style cost some of the base model's math reasoning. AlpacaE
 but the model mixed two tool-call formats (SmolTalk's training format and Qwen's template), so the
 brackets didn't match. A score of zero was a *format* failure, not a capability failure. I fixed the
 parser for every model and report the strict format rate separately, so the issue stays visible.
+
+## Phase 3: Direct Preference Optimization (DPO)
+
+**The idea.** SFT teaches "imitate these answers". DPO teaches "prefer this answer over that one".
+For each prompt we have a chosen and a rejected answer. The loss pushes the model's log-probability
+of the chosen answer up *relative to a frozen copy of the SFT model* (the reference), and the
+rejected one down: loss = −log σ(β · [(log π(chosen) − log π_ref(chosen)) − (log π(rejected) −
+log π_ref(rejected))]). β controls how far the model may drift from the reference: small β, more
+drift.
+
+**Where the pairs came from.** Two datasets on the *same* 10,000 prompts. UltraFeedback: answers
+written by other models (GPT-4, Llama, ...), rated by GPT-4. On-policy: our SFT model wrote two
+answers per prompt at temperature 0.8; a local judge (Qwen3-30B) compared them twice with the order
+swapped, and we kept only the 75% of pairs where both verdicts agreed.
+
+**On-policy won.** AlpacaEval 3.8 → 12.9 (on-policy) vs 7.6 (UltraFeedback), same settings. My
+explanation: on-policy pairs are mistakes *this model actually makes*, so the gradient fixes its
+real weaknesses; UltraFeedback's answers come from very different models, so the model is pushed
+toward text it would never produce.
+
+**The β sweep shows the trade-off.** β 0.05 / 0.1 / 0.3 → AlpacaEval 15.7 / 12.9 / 7.4, BFCL 22 / 27 /
+58. Less anchoring to the reference = more preference gain, but more damage elsewhere.
+
+**Alignment tax.** BFCL fell from 66 to 22–27: the model learned that the judge likes long,
+explanatory answers, and started explaining tool calls instead of making them ("Here's how you can
+call..."). None of the DPO prompts involved tools. A preference dataset only protects the skills it
+covers. A fix would be mixing tool-use prompts into the DPO prompt pool.
+
+**Bug I found on the way.** mlx-lm-lora silently ignored `gradient_accumulation_steps` from the YAML
+(a CLI default of 1 overrode it) and sampled batches with replacement. I noticed because the
+logged learning rate changed every micro-batch. SFT had already run that way, so it's documented
+as-run; everything from DPO on uses a wrapper that fixes both.
