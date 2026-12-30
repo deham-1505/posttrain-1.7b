@@ -7,3 +7,4 @@ data/
 logs/
 models/
 results/outputs/
+hf_export/

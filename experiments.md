@@ -251,6 +251,9 @@ Observations:
   (`}}]}}`). Diagnostic only (not a reported score): after removing exact-duplicate calls, the
   right function + arguments are present in 75% (SFT), 75% (DPO β0.05), 71% (GRPO), 87% (official)
   of answers. The *knowledge* survives; the *output format* degrades, and no stage trained on it.
+- End-of-turn token: GRPO ends 3/5 test chats with `<|endoftext|>` instead of `<|im_end|>` (SFT
+  and DPO: 5/5 `<|im_end|>`). Harmless for our evals (both are stop ids) and for HF `generate()`
+  (both in generation_config), noted on the model card.
 
 ## Scorer revisions (2026-12-30, after the GRPO eval; applied to all models from cached outputs)
 
