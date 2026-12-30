@@ -126,3 +126,39 @@ On-policy pairs (scripts/make_pairs_onpolicy.py):
   chosen/rejected answers.
 - Length: on-policy chosen 1,135 vs rejected 915 chars (chosen longer in 61.9%); UltraFeedback
   chosen 1,299 vs rejected 1,095 (56.7%). Both have a length bias, on-policy slightly more.
+
+## Phase 3: DPO main comparison (2026-12-30, commit 7b05e9f, launched via scripts/train.py)
+
+Shared settings (configs/dpo_*_b0.1.yaml, identical except data): base = checkpoints/sft, frozen
+SFT reference; LoRA rank 64, scale 2.0, dropout 0, all linear layers of all 28 blocks (69.7M
+trainable, 4.05%); sigmoid DPO loss, β 0.1; batch 4 pairs × grad-accum 8 = 32 pairs/step; 1 epoch
+over 10,000 pairs = 2,500 micro-batches / 312 optimizer steps (no replacement); AdamW wd 0,
+lr warmup 30 steps → 5e-6, cosine to 5e-7; max_seq_length 1600; grad checkpointing; seed 42.
+
+| Run | Wall | Peak mem | Final val loss | Val acc* | Val margin | Val chosen / rejected reward |
+|---|---|---|---|---|---|---|
+| UltraFeedback β0.1 | 75.5 min | 33.8 GB | 0.578 | 0.875 | 0.78 | -0.37 / -1.15 |
+| On-policy β0.1 | 66.3 min | 31.3 GB | 0.521 | 0.878 | 0.83 | -1.35 / -2.19 |
+
+*mlx-lm-lora's "accuracy" compares batch-mean rewards (per batch of 4), not per pair.
+
+| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg | BFCL fmt % | AlpacaEval WR (local judge) | Avg chars |
+|---|---|---|---|---|---|---|---|---|---|
+| SFT | 37.2 | 49.2 | 68.7 | 51.1 | 51.0 | 66.3 | 0.0 | 3.8 | 1394 |
+| DPO UltraFeedback β0.1 | 37.3 | 49.4 | 69.4 | 43.4 | 53.0 | 62.3 | 0.0 | 7.6 | 1665 |
+| DPO on-policy β0.1 | 33.8 | 45.9 | 71.0 | 50.0 | 55.0 | 26.6 | 0.0 | 12.9 | 2064 |
+
+Observations:
+- On-policy pairs win on the metric DPO targets (AlpacaEval 12.9 vs 7.6) and on GSM8K, at equal
+  data size and identical settings. Part of the gain is length: answers grew 48% (1394 → 2064
+  chars) vs 19% for UltraFeedback; the judge prompt has no length control.
+- **Alignment tax on BFCL (on-policy):** 66.3 → 26.6. The model now explains instead of calling:
+  "Here's how you can call the `calculate_triangle_area` function…" followed by an echoed
+  `<tools>` schema; 508/1000 answers have no parseable call. The DPO prompts contain no tool use,
+  and the judge preferred long explanatory prose, which generalised to tool prompts.
+- **Repetition got worse (on-policy):** 25% of IFEval answers hit the 1280-token limit (SFT 14%),
+  mostly loops (a poem repeating its last stanza, a Kannada sentence repeated). IFEval prompt
+  strict fell 37.2 → 33.8; loose scores are flat (52.4 both), so part of the loss is format.
+- Both chosen and rejected log-probs fall during training (rewards negative), the usual DPO
+  pattern; on-policy moves them much more (its pairs are closer to the policy).
+- Decision: β sweep on the **on-policy** data (better on the preference metric).
