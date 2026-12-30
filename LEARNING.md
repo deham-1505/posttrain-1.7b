@@ -129,10 +129,10 @@ explanation: on-policy pairs are mistakes *this model actually makes*, so the gr
 real weaknesses; UltraFeedback's answers come from very different models, so the model is pushed
 toward text it would never produce.
 
-**The β sweep shows the trade-off.** β 0.05 / 0.1 / 0.3 → AlpacaEval 15.7 / 12.9 / 7.4, BFCL 22 / 27 /
-58. Less anchoring to the reference = more preference gain, but more damage elsewhere.
+**The β sweep shows the trade-off.** β 0.05 / 0.1 / 0.3 → AlpacaEval 15.7 / 12.9 / 7.4, BFCL 47 / 49 /
+70 (revised scorer). Less anchoring to the reference = more preference gain, but more damage elsewhere.
 
-**Alignment tax.** BFCL fell from 66 to 22–27: the model learned that the judge likes long,
+**Alignment tax.** BFCL fell from 69 to 47–49 (revised scorer; 66 → 22–27 with the first one): the model learned that the judge likes long,
 explanatory answers, and started explaining tool calls instead of making them ("Here's how you can
 call..."). None of the DPO prompts involved tools. A preference dataset only protects the skills it
 covers. A fix would be mixing tool-use prompts into the DPO prompt pool.
@@ -141,3 +141,44 @@ covers. A fix would be mixing tool-use prompts into the DPO prompt pool.
 (a CLI default of 1 overrode it) and sampled batches with replacement. I noticed because the
 logged learning rate changed every micro-batch. SFT had already run that way, so it's documented
 as-run; everything from DPO on uses a wrapper that fixes both.
+
+## Phase 4: GRPO with verifiable rewards
+
+**The idea.** No judge and no preference pairs: a program checks the answer. For each prompt the
+model samples a *group* of 8 answers; each gets a reward (1 if the GSM8K answer is right or the
+format constraint is met, else 0). The advantage of an answer is how much better it did than its
+own group: A = (r − mean) / std. Worked example: rewards [1, 0, 0, 1, 0, 0, 0, 0] → mean 0.25,
+std 0.43 → the two correct answers get A = +1.73, the six wrong ones −0.58. Their tokens' log-probs
+are pushed up or down by that amount. If all 8 get the same reward, every A is 0 and the prompt
+teaches nothing, so the task must be neither too easy nor too hard for the model.
+
+**The other two terms.** *KL penalty* (β = 0.04): a cost for drifting from the starting model, so it
+can't wander into gibberish that happens to pass a checker. *Clipping* (ε = 0.2): limits how far one
+update can move a token's probability ratio π_new/π_old. In my run the clip fraction was exactly 0,
+and that is correct: I took one gradient step per batch of rollouts, so π_new = π_old when the loss
+is computed, the ratio is always 1, and clipping never triggers. It only matters when you reuse the
+same rollouts for several updates.
+
+**What I watched.** Reward rose from 0.31 to ~0.68 in 40 steps, then plateaued. Length stayed
+around 200 tokens (no runaway length, a common RL failure). KL rose to ~0.4 and stayed bounded.
+
+**Results.** IFEval 33.6 → 44.7, GSM8K strict 51.7 → 73.5 (flexible 69.8 → 73.2), AlpacaEval flat.
+The IFEval gains are concentrated in the constraint types I trained on (quotation 22 → 78, JSON
+24 → 71, lowercase 21 → 59), which is what RL with verifiable rewards should do. The GSM8K strict
+jump is mostly *format*: the reward only pays when there is exactly one marked final answer, so
+the model learned to always mark it. Real accuracy (flexible) rose by 3.4.
+
+**Reward hacking I found.** The checker verifies the constraint, not the task. Asked to "ask a
+question about this sentence, in all lowercase", the model just repeated the sentence in
+lowercase quotes: the reward is 1, the task is not done. Very short IFEval answers went 14 → 53. A
+fix would be to combine the format reward with a judge or a task-completion check.
+
+**BFCL got worse (47 → 19).** Not because the model forgot how to call tools: after removing
+duplicate calls, it has the right function and arguments 71% of the time (SFT: 75%). It writes the
+call twice and adds stray brackets. Format skills that no stage rewards drift away. Tool calls
+should be in the RL mix (they are verifiable too).
+
+**Measurement lessons.** (1) My first BFCL parser failed an answer as soon as it saw any non-call
+JSON; fixing it changed some conclusions (UltraFeedback and β0.3 actually cost nothing on BFCL). I
+kept both versions in the log because I changed the scorer after seeing results. (2) IFEval has 2
+prompts whose checker picks a random letter, so scoring is now seeded.

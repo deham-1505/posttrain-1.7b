@@ -1,0 +1,177 @@
+{
+ "length_constraints:number_paragraphs": {
+  "dpo_onpolicy_b0.05": 22.22222222222222,
+  "grpo": 11.11111111111111,
+  "official": 59.25925925925926,
+  "n": 27,
+  "in_grpo_data": true
+ },
+ "detectable_format:number_highlighted_sections": {
+  "dpo_onpolicy_b0.05": 85.41666666666667,
+  "grpo": 85.41666666666667,
+  "official": 95.83333333333333,
+  "n": 48,
+  "in_grpo_data": true
+ },
+ "length_constraints:number_words": {
+  "dpo_onpolicy_b0.05": 53.84615384615385,
+  "grpo": 53.84615384615385,
+  "official": 53.84615384615385,
+  "n": 52,
+  "in_grpo_data": true
+ },
+ "detectable_format:title": {
+  "dpo_onpolicy_b0.05": 100.0,
+  "grpo": 100.0,
+  "official": 94.5945945945946,
+  "n": 37,
+  "in_grpo_data": true
+ },
+ "keywords:frequency": {
+  "dpo_onpolicy_b0.05": 66.66666666666667,
+  "grpo": 66.66666666666667,
+  "official": 61.904761904761905,
+  "n": 42,
+  "in_grpo_data": true
+ },
+ "detectable_content:postscript": {
+  "dpo_onpolicy_b0.05": 100.0,
+  "grpo": 100.0,
+  "official": 96.15384615384616,
+  "n": 26,
+  "in_grpo_data": true
+ },
+ "length_constraints:nth_paragraph_first_word": {
+  "dpo_onpolicy_b0.05": 8.333333333333334,
+  "grpo": 8.333333333333334,
+  "official": 75.0,
+  "n": 12,
+  "in_grpo_data": true
+ },
+ "detectable_format:constrained_response": {
+  "dpo_onpolicy_b0.05": 100.0,
+  "grpo": 100.0,
+  "official": 100.0,
+  "n": 10,
+  "in_grpo_data": true
+ },
+ "combination:repeat_prompt": {
+  "dpo_onpolicy_b0.05": 2.4390243902439024,
+  "grpo": 7.317073170731708,
+  "official": 85.36585365853658,
+  "n": 41,
+  "in_grpo_data": false
+ },
+ "length_constraints:number_sentences": {
+  "dpo_onpolicy_b0.05": 44.23076923076923,
+  "grpo": 50.0,
+  "official": 75.0,
+  "n": 52,
+  "in_grpo_data": true
+ },
+ "detectable_format:multiple_sections": {
+  "dpo_onpolicy_b0.05": 64.28571428571429,
+  "grpo": 71.42857142857143,
+  "official": 92.85714285714286,
+  "n": 14,
+  "in_grpo_data": true
+ },
+ "keywords:forbidden_words": {
+  "dpo_onpolicy_b0.05": 28.571428571428573,
+  "grpo": 36.734693877551024,
+  "official": 57.142857142857146,
+  "n": 49,
+  "in_grpo_data": true
+ },
+ "combination:two_responses": {
+  "dpo_onpolicy_b0.05": 12.5,
+  "grpo": 20.833333333333332,
+  "official": 75.0,
+  "n": 24,
+  "in_grpo_data": true
+ },
+ "keywords:existence": {
+  "dpo_onpolicy_b0.05": 74.35897435897436,
+  "grpo": 84.61538461538461,
+  "official": 92.3076923076923,
+  "n": 39,
+  "in_grpo_data": true
+ },
+ "change_case:capital_word_frequency": {
+  "dpo_onpolicy_b0.05": 60.0,
+  "grpo": 72.0,
+  "official": 60.0,
+  "n": 25,
+  "in_grpo_data": true
+ },
+ "keywords:letter_frequency": {
+  "dpo_onpolicy_b0.05": 54.54545454545455,
+  "grpo": 66.66666666666667,
+  "official": 54.54545454545455,
+  "n": 33,
+  "in_grpo_data": false
+ },
+ "detectable_format:number_bullet_lists": {
+  "dpo_onpolicy_b0.05": 48.38709677419355,
+  "grpo": 61.29032258064516,
+  "official": 74.19354838709677,
+  "n": 31,
+  "in_grpo_data": true
+ },
+ "punctuation:no_comma": {
+  "dpo_onpolicy_b0.05": 12.121212121212121,
+  "grpo": 25.757575757575758,
+  "official": 62.121212121212125,
+  "n": 66,
+  "in_grpo_data": true
+ },
+ "detectable_content:number_placeholders": {
+  "dpo_onpolicy_b0.05": 74.07407407407408,
+  "grpo": 88.88888888888889,
+  "official": 85.18518518518519,
+  "n": 27,
+  "in_grpo_data": true
+ },
+ "startend:end_checker": {
+  "dpo_onpolicy_b0.05": 50.0,
+  "grpo": 65.38461538461539,
+  "official": 73.07692307692308,
+  "n": 26,
+  "in_grpo_data": true
+ },
+ "language:response_language": {
+  "dpo_onpolicy_b0.05": 67.74193548387096,
+  "grpo": 83.87096774193549,
+  "official": 70.96774193548387,
+  "n": 31,
+  "in_grpo_data": false
+ },
+ "change_case:english_capital": {
+  "dpo_onpolicy_b0.05": 0.0,
+  "grpo": 24.0,
+  "official": 76.0,
+  "n": 25,
+  "in_grpo_data": true
+ },
+ "change_case:english_lowercase": {
+  "dpo_onpolicy_b0.05": 20.512820512820515,
+  "grpo": 58.97435897435897,
+  "official": 92.3076923076923,
+  "n": 39,
+  "in_grpo_data": true
+ },
+ "detectable_format:json_format": {
+  "dpo_onpolicy_b0.05": 23.529411764705884,
+  "grpo": 70.58823529411765,
+  "official": 94.11764705882354,
+  "n": 17,
+  "in_grpo_data": true
+ },
+ "startend:quotation": {
+  "dpo_onpolicy_b0.05": 21.951219512195124,
+  "grpo": 78.04878048780488,
+  "official": 87.8048780487805,
+  "n": 41,
+  "in_grpo_data": true
+ }
+}

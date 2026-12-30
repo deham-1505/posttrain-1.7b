@@ -1,58 +1,63 @@
 {
-  "scores": {
-    "tinymmlu_acc": 39.0,
-    "ifeval_prompt_strict": 17.190388170055453,
-    "ifeval_inst_strict": 30.695443645083934,
-    "ifeval_prompt_loose": 18.299445471349355,
-    "ifeval_inst_loose": 32.014388489208635,
-    "gsm8k_flexible": 73.54056103108415,
-    "gsm8k_strict": 27.445034116755117,
-    "bfcl_simple_python": 27.25,
-    "bfcl_multiple": 41.5,
-    "bfcl_parallel": 6.0,
-    "bfcl_parallel_multiple": 9.0,
-    "bfcl_ast_avg": 20.9375,
-    "alpaca_winrate": 2.6798527532688636,
-    "alpaca_winrate_discrete": 2.857142857142857,
-    "alpaca_order_agreement": 97.26708074534162,
-    "alpaca_avg_chars": 4151.925465838509,
-    "alpaca_ref_avg_chars": 2049.3962732919254,
-    "bfcl_format_valid": 0.0
+ "scores": {
+  "tinymmlu_acc": 39.0,
+  "ifeval_prompt_strict": 17.190388170055453,
+  "ifeval_inst_strict": 30.81534772182254,
+  "ifeval_prompt_loose": 18.299445471349355,
+  "ifeval_inst_loose": 31.894484412470025,
+  "gsm8k_flexible": 73.54056103108415,
+  "gsm8k_strict": 27.445034116755117,
+  "bfcl_simple_python": 29.5,
+  "bfcl_multiple": 43.0,
+  "bfcl_parallel": 6.5,
+  "bfcl_parallel_multiple": 9.0,
+  "bfcl_ast_avg": 22.0,
+  "alpaca_winrate": 2.6798527532688636,
+  "alpaca_winrate_discrete": 2.857142857142857,
+  "alpaca_order_agreement": 97.26708074534162,
+  "alpaca_avg_chars": 4151.925465838509,
+  "alpaca_ref_avg_chars": 2049.3962732919254,
+  "bfcl_format_valid": 0.0,
+  "bfcl_ast_avg_v1": 20.9375
+ },
+ "stats": {
+  "tinymmlu": {
+   "gen_minutes": 0.1
   },
-  "stats": {
-    "tinymmlu": {
-      "gen_minutes": 0.1
-    },
-    "bfcl": {
-      "avg_output_tokens": 304.362,
-      "hit_max_tokens_pct": 53.2,
-      "gen_minutes": 3.8
-    },
-    "alpaca": {
-      "avg_output_tokens": 1104.7627329192546,
-      "hit_max_tokens_pct": 66.33540372670808,
-      "gen_minutes": 8.4,
-      "judge_minutes": 66.3
-    }
+  "bfcl": {
+   "avg_output_tokens": 304.362,
+   "hit_max_tokens_pct": 53.2,
+   "gen_minutes": 3.8
   },
-  "name": "base",
-  "model": "models/Qwen3-1.7B-Base",
-  "git_commit": "cb48f7e",
-  "date": "2026-12-29",
-  "settings": {
-    "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
-    "stop_token_ids": [
-      151645,
-      151643
-    ],
-    "temperature": 0.0,
-    "batch_size": 64,
-    "max_tokens": {
-      "ifeval": 1280,
-      "gsm8k": 512,
-      "alpaca": 1536,
-      "bfcl": 512
-    },
-    "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+  "alpaca": {
+   "avg_output_tokens": 1104.7627329192546,
+   "hit_max_tokens_pct": 66.33540372670808,
+   "gen_minutes": 8.4,
+   "judge_minutes": 66.3
   }
+ },
+ "name": "base",
+ "model": "models/Qwen3-1.7B-Base",
+ "git_commit": "cb48f7e",
+ "date": "2026-12-29",
+ "settings": {
+  "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
+  "stop_token_ids": [
+   151645,
+   151643
+  ],
+  "temperature": 0.0,
+  "batch_size": 64,
+  "max_tokens": {
+   "ifeval": 1280,
+   "gsm8k": 512,
+   "alpaca": 1536,
+   "bfcl": 512
+  },
+  "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+ },
+ "notes": {
+  "bfcl": "bfcl_* re-scored 2026-12-30 with lenient parse keeping only call-shaped objects (name+arguments); bfcl_ast_avg_v1 = earlier lenient parse",
+  "ifeval": "re-scored 2026-12-30 with random.seed(0) (2 letter_frequency prompts use a random letter upstream)"
+ }
 }

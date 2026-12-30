@@ -1,0 +1,73 @@
+{
+ "scores": {
+  "tinymmlu_acc": 54.0,
+  "ifeval_prompt_strict": 44.73197781885398,
+  "ifeval_inst_strict": 58.15347721822542,
+  "ifeval_prompt_loose": 50.27726432532347,
+  "ifeval_inst_loose": 62.589928057553955,
+  "gsm8k_flexible": 73.23730098559514,
+  "gsm8k_strict": 73.54056103108415,
+  "bfcl_simple_python": 30.5,
+  "bfcl_multiple": 8.5,
+  "bfcl_parallel": 32.5,
+  "bfcl_parallel_multiple": 5.0,
+  "bfcl_ast_avg": 19.125,
+  "bfcl_format_valid": 0.0,
+  "alpaca_winrate": 14.761356144358484,
+  "alpaca_winrate_discrete": 14.720496894409937,
+  "alpaca_order_agreement": 89.44099378881988,
+  "alpaca_avg_chars": 1666.6670807453415,
+  "alpaca_ref_avg_chars": 2049.3962732919254,
+  "bfcl_ast_avg_v1": 4.0625
+ },
+ "stats": {
+  "ifeval": {
+   "avg_output_tokens": 350.65249537892794,
+   "hit_max_tokens_pct": 9.611829944547136,
+   "gen_minutes": 2.1
+  },
+  "gsm8k": {
+   "avg_output_tokens": 267.0705079605762,
+   "hit_max_tokens_pct": 1.592115238817286,
+   "gen_minutes": 3.4
+  },
+  "tinymmlu": {
+   "gen_minutes": 0.1
+  },
+  "bfcl": {
+   "avg_output_tokens": 153.371,
+   "hit_max_tokens_pct": 1.7,
+   "gen_minutes": 3.0
+  },
+  "alpaca": {
+   "avg_output_tokens": 377.9391304347826,
+   "hit_max_tokens_pct": 2.2360248447204967,
+   "gen_minutes": 3.5,
+   "judge_minutes": 32.3
+  }
+ },
+ "name": "grpo",
+ "model": "checkpoints/grpo",
+ "git_commit": "4882247",
+ "date": "2026-12-30",
+ "settings": {
+  "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
+  "stop_token_ids": [
+   151645,
+   151643
+  ],
+  "temperature": 0.0,
+  "batch_size": 64,
+  "max_tokens": {
+   "ifeval": 1280,
+   "gsm8k": 512,
+   "alpaca": 1536,
+   "bfcl": 512
+  },
+  "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+ },
+ "notes": {
+  "bfcl": "bfcl_* re-scored 2026-12-30 with lenient parse keeping only call-shaped objects (name+arguments); bfcl_ast_avg_v1 = earlier lenient parse",
+  "ifeval": "re-scored 2026-12-30 with random.seed(0) (2 letter_frequency prompts use a random letter upstream)"
+ }
+}

@@ -16,6 +16,7 @@ Generations are cached in results/outputs/<name>/; re-running skips finished tas
 import argparse
 import datetime
 import json
+import random
 import re
 import subprocess
 import sys
@@ -104,6 +105,9 @@ def build_prompts(task, docs):
 # ---------------------------------------------------------------- scoring
 def score_ifeval(docs, outs):
     from lm_eval.tasks.ifeval.utils import process_results
+    # 2 letter_frequency prompts name a non-letter ('#', '!'); IFEval's checker then picks a
+    # random letter. Seed so re-scoring the same outputs always gives the same number.
+    random.seed(0)
     rows = [process_results(d, [o["text"]]) for d, o in zip(docs, outs)]
     n_inst = sum(len(r["inst_level_strict_acc"]) for r in rows)
     return {

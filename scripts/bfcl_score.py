@@ -59,6 +59,11 @@ def decode(text, lenient=False):
                 raise
             obj = json_objects(b)
         calls.extend(obj if isinstance(obj, list) else [obj])
+    if lenient:
+        # Keep only call-shaped objects. Without this, an echoed tool schema or a stray
+        # nested {...} (no "name"/"arguments") raises KeyError and fails the whole answer
+        # even when the real call is present. Applied identically to every model.
+        calls = [c for c in calls if isinstance(c, dict) and "name" in c and "arguments" in c]
     out = []
     for c in calls:
         args = c["arguments"]

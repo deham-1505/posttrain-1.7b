@@ -1,68 +1,73 @@
 {
-  "scores": {
-    "tinymmlu_acc": 51.0,
-    "ifeval_prompt_strict": 37.15341959334565,
-    "ifeval_inst_strict": 49.16067146282974,
-    "ifeval_prompt_loose": 39.00184842883549,
-    "ifeval_inst_loose": 50.83932853717026,
-    "gsm8k_flexible": 68.68840030326004,
-    "gsm8k_strict": 51.09931766489765,
-    "bfcl_simple_python": 87.0,
-    "bfcl_multiple": 82.5,
-    "bfcl_parallel": 51.0,
-    "bfcl_parallel_multiple": 44.5,
-    "bfcl_ast_avg": 66.25,
-    "alpaca_winrate": 3.7845465062215307,
-    "alpaca_winrate_discrete": 3.7267080745341614,
-    "alpaca_order_agreement": 96.77018633540372,
-    "alpaca_avg_chars": 1393.888198757764,
-    "alpaca_ref_avg_chars": 2049.3962732919254,
-    "bfcl_format_valid": 0.0
+ "scores": {
+  "tinymmlu_acc": 51.0,
+  "ifeval_prompt_strict": 37.15341959334565,
+  "ifeval_inst_strict": 49.16067146282974,
+  "ifeval_prompt_loose": 39.00184842883549,
+  "ifeval_inst_loose": 50.83932853717026,
+  "gsm8k_flexible": 68.68840030326004,
+  "gsm8k_strict": 51.09931766489765,
+  "bfcl_simple_python": 87.0,
+  "bfcl_multiple": 82.5,
+  "bfcl_parallel": 62.5,
+  "bfcl_parallel_multiple": 45.0,
+  "bfcl_ast_avg": 69.25,
+  "alpaca_winrate": 3.7845465062215307,
+  "alpaca_winrate_discrete": 3.7267080745341614,
+  "alpaca_order_agreement": 96.77018633540372,
+  "alpaca_avg_chars": 1393.888198757764,
+  "alpaca_ref_avg_chars": 2049.3962732919254,
+  "bfcl_format_valid": 0.0,
+  "bfcl_ast_avg_v1": 66.25
+ },
+ "stats": {
+  "ifeval": {
+   "avg_output_tokens": 293.02957486136785,
+   "hit_max_tokens_pct": 14.232902033271719,
+   "gen_minutes": 1.8
   },
-  "stats": {
-    "ifeval": {
-      "avg_output_tokens": 293.02957486136785,
-      "hit_max_tokens_pct": 14.232902033271719,
-      "gen_minutes": 1.8
-    },
-    "gsm8k": {
-      "avg_output_tokens": 181.68385140257772,
-      "hit_max_tokens_pct": 0.7581501137225171,
-      "gen_minutes": 2.7
-    },
-    "tinymmlu": {
-      "gen_minutes": 0.1
-    },
-    "bfcl": {
-      "avg_output_tokens": 118.655,
-      "hit_max_tokens_pct": 11.4,
-      "gen_minutes": 2.7
-    },
-    "alpaca": {
-      "avg_output_tokens": 335.39503105590063,
-      "hit_max_tokens_pct": 8.944099378881987,
-      "gen_minutes": 3.2,
-      "judge_minutes": 31.3
-    }
+  "gsm8k": {
+   "avg_output_tokens": 181.68385140257772,
+   "hit_max_tokens_pct": 0.7581501137225171,
+   "gen_minutes": 2.7
   },
-  "name": "sft",
-  "model": "checkpoints/sft",
-  "git_commit": "cb48f7e",
-  "date": "2026-12-29",
-  "settings": {
-    "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
-    "stop_token_ids": [
-      151645,
-      151643
-    ],
-    "temperature": 0.0,
-    "batch_size": 64,
-    "max_tokens": {
-      "ifeval": 1280,
-      "gsm8k": 512,
-      "alpaca": 1536,
-      "bfcl": 512
-    },
-    "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+  "tinymmlu": {
+   "gen_minutes": 0.1
+  },
+  "bfcl": {
+   "avg_output_tokens": 118.655,
+   "hit_max_tokens_pct": 11.4,
+   "gen_minutes": 2.7
+  },
+  "alpaca": {
+   "avg_output_tokens": 335.39503105590063,
+   "hit_max_tokens_pct": 8.944099378881987,
+   "gen_minutes": 3.2,
+   "judge_minutes": 31.3
   }
+ },
+ "name": "sft",
+ "model": "checkpoints/sft",
+ "git_commit": "cb48f7e",
+ "date": "2026-12-29",
+ "settings": {
+  "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",
+  "stop_token_ids": [
+   151645,
+   151643
+  ],
+  "temperature": 0.0,
+  "batch_size": 64,
+  "max_tokens": {
+   "ifeval": 1280,
+   "gsm8k": 512,
+   "alpaca": 1536,
+   "bfcl": 512
+  },
+  "alpaca_judge": "mlx-community/gemma-3-27b-it-qat-4bit"
+ },
+ "notes": {
+  "bfcl": "bfcl_* re-scored 2026-12-30 with lenient parse keeping only call-shaped objects (name+arguments); bfcl_ast_avg_v1 = earlier lenient parse",
+  "ifeval": "re-scored 2026-12-30 with random.seed(0) (2 letter_frequency prompts use a random letter upstream)"
+ }
 }

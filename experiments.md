@@ -190,3 +190,92 @@ Observations:
 - **Decision:** GRPO starts from **on-policy β0.05**, the best DPO model on DPO's target metric
   (AlpacaEval). The BFCL regression is carried forward and reported; β0.3 is the documented
   balanced alternative.
+
+## Phase 4: GRPO (2026-12-30, commit 531a6c7, configs/grpo.yaml, scripts/queue_grpo.sh)
+
+Base checkpoint: `checkpoints/dpo_onpolicy_b0.05` (fused). Policy = LoRA on it; reference = the
+same frozen model.
+
+Data (`scripts/prepare_grpo.py` → `data/processed/grpo`, see `stats.json`): 2,950 GSM8K-train
+problems + 2,950 RLVR-IFeval constraint prompts = 5,900 train / 100 valid.
+- GSM8K train: 7,473 → 10 removed by 13-gram overlap with the eval sets → 7,463 available.
+- RLVR-IFeval: 1,900 removed by 13-gram overlap of the task text with IFEval test prompts;
+  5,330 more dropped because the constraint has no checker in `scripts/rewards.py` or an extreme
+  count (e.g. > 10 paragraphs in 512 tokens). 22 constraint types used.
+- Reward (`posttrain_reward`, 17 unit tests incl. gaming attempts): GSM8K 1.0 iff exactly one
+  distinct marked answer (`#### N` or `\boxed{N}`) equals gold; constraints 1.0 iff the checker
+  passes. Binary, no partial credit, no length term.
+
+Hyperparameters: LoRA rank 64, scale 2.0, all layers; group size 8 × 8 prompts = 64 rollouts per
+optimizer step, 1 gradient step per batch; 200 steps (1,600 prompts = 27% of one epoch);
+temperature 0.8; max completion 512 tokens; KL β 0.04 (k3 estimator); clip ε 0.2; loss "grpo"
+(per-sequence token mean); AdamW wd 0, lr warmup 10 → 5e-6, cosine to 5e-7; grad checkpointing;
+seed 42. Launched through `scripts/train.py`; verified afterwards by replaying mlx-lm-lora's own
+config merge with the patched parser: group_size 8, temperature 0.8, epsilon 0.2, beta 0.04,
+max_completion_length 512 all came from the YAML.
+
+Wall: 2 h 45 min training (9,930 s incl. fuse), ~50 s/step; peak 34.6 GB (library report).
+Eval: ~45 min (AlpacaEval judging 32 min).
+
+Training curve (`results/grpo_training_curve.json`, `results/plots/grpo_curves.png`, logged every
+10 steps): reward 0.31 (step 10) → 0.68 (step 40) → plateau 0.62–0.74; completion length 230 →
+~200 tokens, no length blow-up; KL rises from 0 to ~0.3–0.6 (spikes to 1.0 at step 140), never
+runaway; clip fraction exactly 0 throughout (one gradient step per batch ⇒ ratio ≡ 1, so the
+clipped objective reduces to the plain policy gradient + KL).
+
+| Model | IFEval prompt strict | IFEval inst strict | GSM8K flex | GSM8K strict | tinyMMLU | BFCL AST avg* | AlpacaEval WR (local judge) | Avg chars | IFEval hit max % |
+|---|---|---|---|---|---|---|---|---|---|
+| DPO on-policy β0.05 (start) | 33.6 | 46.4 | 69.8 | 51.7 | 56.0 | 46.9 | 15.7 | 1877 | 15.7 |
+| GRPO | **44.7** | **58.2** | **73.2** | **73.5** | 54.0 | 19.1 | 14.8 | 1667 | 9.6 |
+| Official Qwen3-1.7B | 67.7 | 75.9 | 79.9 | 77.3 | 46.0 | 85.2 | 46.0 | 2593 | – |
+
+*BFCL with the revised lenient parser (see "Scorer revisions" below).
+
+Observations:
+- **IFEval +11.1 (prompt strict).** Gains concentrate on constraint types in the GRPO data
+  (`results/plots/ifeval_types.png`): quotation 22 → 78, JSON 24 → 71, lowercase 21 → 59,
+  all-caps 0 → 24, end phrase 50 → 65, no comma 12 → 26. Some transfer to types not in the data
+  (response language 68 → 84). Repetition loops fell (hit-limit 15.7% → 9.6%).
+- **GSM8K strict +21.8, flexible +3.4.** Most of the gain is format (always marking one final
+  answer, which the reward requires); actual accuracy rose modestly. 26/1319 answers write the
+  hybrid `\boxed{#### 18}`, a harmless quirk that satisfies the marker regex.
+- **Reward hacking / minimal compliance:** answers under 15 words on IFEval went 14 → 53 (official
+  34); median length 240 → 148 words. Some are legitimately short; some satisfy the constraint
+  and skip the task (asked to *ask a question* in lowercase, the model echoes the given sentence
+  in lowercase quotes; a Marathi haiku that repeats one word). The binary checker verifies the
+  constraint, not the task. Mild leakage into unconstrained prompts: 15/805 AlpacaEval answers
+  fully wrapped in quotes (DPO: 2), 64 with no comma at all (DPO: 36).
+- **AlpacaEval ≈ flat** (15.7 → 14.8) with 11% shorter answers.
+- **BFCL falls further, 46.9 → 19.1.** Dominant error: `wrong_count`. The model writes the call
+  twice (inside an echoed `<tools>` block and again in a ```json block) and adds stray brackets
+  (`}}]}}`). Diagnostic only (not a reported score): after removing exact-duplicate calls, the
+  right function + arguments are present in 75% (SFT), 75% (DPO β0.05), 71% (GRPO), 87% (official)
+  of answers. The *knowledge* survives; the *output format* degrades, and no stage trained on it.
+
+## Scorer revisions (2026-12-30, after the GRPO eval; applied to all models from cached outputs)
+
+1. **BFCL lenient parse keeps only call-shaped objects** (`name` + `arguments`). Before, any other
+   `{...}` in the answer (an echoed tool schema, a nested parameters object) raised KeyError and
+   failed the whole answer even when the correct call was present, so BFCL mostly measured "did
+   the model echo anything". Found while reading GRPO failures; changed after seeing results, so
+   both versions are kept (`bfcl_ast_avg_v1` in each results JSON). Strict format-valid rate is
+   unchanged (0% for every trained model, 98.2% official).
+
+| Model | BFCL v1 | BFCL (revised) | simple | multiple | parallel | parallel_multiple |
+|---|---|---|---|---|---|---|
+| Base | 20.9 | 22.0 | 29.5 | 43.0 | 6.5 | 9.0 |
+| SFT | 66.2 | 69.2 | 87.0 | 82.5 | 62.5 | 45.0 |
+| DPO UltraFeedback β0.1 | 62.3 | 70.2 | 86.0 | 80.0 | 56.5 | 58.5 |
+| DPO on-policy β0.05 | 22.1 | 46.9 | 60.5 | 52.5 | 41.5 | 33.0 |
+| DPO on-policy β0.1 | 26.6 | 49.1 | 63.8 | 37.0 | 46.5 | 49.0 |
+| DPO on-policy β0.3 | 58.2 | 70.0 | 85.5 | 83.0 | 57.0 | 54.5 |
+| GRPO | 4.1 | 19.1 | 30.5 | 8.5 | 32.5 | 5.0 |
+| Official | 85.2 | 85.2 | 91.8 | 90.5 | 80.0 | 78.5 |
+
+   Conclusions that change: UltraFeedback DPO and on-policy β0.3 have **no** BFCL cost (≈ SFT);
+   the alignment tax is specific to on-policy DPO at β ≤ 0.1 (−20 to −22) and to GRPO (−28 more).
+   The ordering of all models is unchanged.
+2. **IFEval scoring seeded** (`random.seed(0)`): 2 `letter_frequency` prompts name a non-letter
+   (`#`, `!`), and IFEval's checker then substitutes a random letter, so re-scoring the same
+   outputs could differ. Prompt-strict scores unchanged for all models; other IFEval columns
+   moved ≤ 0.24.
