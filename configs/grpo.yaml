@@ -1,0 +1,45 @@
+# GRPO with verifiable rewards on top of the best DPO model. Launch via the wrapper:
+#   python scripts/train.py -c configs/grpo.yaml
+# (the wrapper makes these YAML keys take effect, renders prompts with the eval template and
+#  registers our reward function "posttrain_reward" from scripts/rewards.py)
+model: checkpoints/dpo_onpolicy_b0.05   # best DPO run on AlpacaEval (the beta sweep winner)
+train: true
+train_mode: grpo
+train_type: lora
+num_layers: -1
+lora_parameters:
+  rank: 64
+  scale: 2.0
+  dropout: 0.0
+data: data/processed/grpo              # 5,900 train / 100 valid: GSM8K + IFEval-style prompts
+reward_functions: posttrain_reward     # gsm8k exact answer | constraint checker, both 0/1
+group_size: 8                          # 8 rollouts per prompt -> advantage = z-score within group
+batch_size: 8                          # 8 prompts x 8 = 64 rollouts per optimizer step
+                                       # (rollout concurrency = batch_size in mlx-lm-lora, so
+                                       #  8x1 is ~30% faster than 4x2 at the same 64 rollouts)
+gradient_accumulation_steps: 1
+max_completion_length: 512             # truncated rollouts usually earn 0 (no final answer)
+max_seq_length: 1024                   # prompt length bound
+temperature: 0.8
+beta: 0.04                             # KL penalty toward the frozen DPO reference (k3 estimator)
+epsilon: 0.2                           # PPO-style ratio clip (library default 1e-4 is ~no clip)
+grpo_loss_type: grpo                   # per-sequence token mean, as in DeepSeekMath
+optimizer: adamw
+optimizer_config:
+  adamw:
+    weight_decay: 0.0
+learning_rate: 5.0e-6
+iters: 200                            # ~55 s each (smoke run) -> ~3 h; 1,600 of 5,900 prompts
+lr_schedule:
+  name: cosine_decay
+  warmup: 10
+  warmup_init: 0.0
+  arguments: [5.0e-6, 190, 5.0e-7]     # 200 optimizer steps total
+grad_checkpoint: true
+seed: 42
+steps_per_report: 10
+steps_per_eval: 50
+val_batches: 5                         # 40 validation prompts
+save_every: 50
+adapter_path: checkpoints/grpo
+fuse: true
