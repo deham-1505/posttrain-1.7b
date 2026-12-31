@@ -5,6 +5,9 @@ peak memory, eval scores. Failed runs are kept.
 
 Machine: Apple M5 Max (40-core GPU), 64 GB RAM. Framework: MLX (mlx-lm 0.32.2, mlx-lm-lora 5.10.2).
 
+Commit hashes in this log refer to the published history (rewritten once on 2026-12-31 to set the
+author identity; contents unchanged).
+
 ## Phase 0: judge selection (2026-12-29)
 
 Benchmark: `scripts/bench_judge.py` (one clearly better vs clearly worse answer, both orders, greedy).
@@ -25,7 +28,7 @@ Decision:
   in both orders; P(x better) = mean of the two orders. Identical answers → strong first-position
   bias (0.999) that averaging cancels exactly (0.5).
 
-## Phase 1: reference evaluations (2026-12-29, commit 1d112e5 + eval fixes)
+## Phase 1: reference evaluations (2026-12-29, commit 236736c + eval fixes)
 
 Settings for every model (`scripts/run_evals.py`): Qwen3 official chat template, thinking off,
 greedy (temperature 0), batch 64, stop on `<|im_end|>`/`<|endoftext|>`. Max new tokens: IFEval 1280,
@@ -43,7 +46,7 @@ reference outputs, both orders averaged, no length control.
 | Qwen3-1.7B (official, non-thinking) | 67.7 | 75.9 | 79.9 | 77.3 | 46.0 | 85.2 | 98.2 | 46.0 | 2593 |
 
 BFCL per category (official): simple_python 91.8, multiple 90.5, parallel 80.0, parallel_multiple 78.5.
-Base: 0 under strict parsing; 20.9 with the lenient parser (commit cb48f7e, see Phase 2 notes): it
+Base: 0 under strict parsing; 20.9 with the lenient parser (commit 890f1f0, see Phase 2 notes): it
 sometimes writes a correct `{"name", "arguments"}` object after junk such as `工具调用:`, never inside
 `<tool_call>` tags. 53% of base BFCL answers hit max tokens.
 
@@ -59,7 +62,7 @@ Observations:
   because an SFT smoke run was started on the GPU at the same time. Cached generations survived;
   rule since then: one GPU job at a time.
 
-## Phase 2: SFT (2026-12-29, commit e84e50c)
+## Phase 2: SFT (2026-12-29, commit 67bc0d1)
 
 - Base checkpoint: models/Qwen3-1.7B-Base. Output: checkpoints/sft (full weights, finalized with
   the official tokenizer/chat template, eos `<|im_end|>`).
@@ -99,7 +102,7 @@ Notes / error analysis:
   `<tool_call>[{...}]</tool_call>`; our eval passes tools through Qwen's official `tools=` template,
   which instructs `<tool_call>\n{...}\n</tool_call>`. The SFT model blends both and writes
   `<tool_call>\n\n{...}]</tool_call>` (opening `[` missing), so strict parsing gives 0.0 on every
-  item. The calls themselves are mostly right. Fix (commit cb48f7e): a lenient fallback that
+  item. The calls themselves are mostly right. Fix (commit 890f1f0): a lenient fallback that
   extracts complete JSON objects, applied to every model, with the strict format-valid rate
   reported next to it. Base/official were re-scored from cached generations (official unchanged).
 - **GSM8K flexible dropped 73.5 → 68.7.** SFT answers are much shorter (182 tokens avg) and the
@@ -109,7 +112,7 @@ Notes / error analysis:
   AlpacaEval answers, which explains the low win rate vs GPT-4 Turbo references.
 - tinyMMLU 39 → 51 (above the official 46) is within noise for 100 items (SE ≈ 5 points).
 
-## Phase 3: DPO data (2026-12-30, commit 53c99d5)
+## Phase 3: DPO data (2026-12-30, commit afadf0d)
 
 Prompt pool: data/processed/dpo_pool.jsonl, 16,000 UltraFeedback (binarized, train_prefs) prompts,
 seed 42. Filters: ties/identical removed 2,519; too long (prompt >512 or answer >1024 tokens)
@@ -127,7 +130,7 @@ On-policy pairs (scripts/make_pairs_onpolicy.py):
 - Length: on-policy chosen 1,135 vs rejected 915 chars (chosen longer in 61.9%); UltraFeedback
   chosen 1,299 vs rejected 1,095 (56.7%). Both have a length bias, on-policy slightly more.
 
-## Phase 3: DPO main comparison (2026-12-30, commit 7b05e9f, launched via scripts/train.py)
+## Phase 3: DPO main comparison (2026-12-30, commit 5557747, launched via scripts/train.py)
 
 Shared settings (configs/dpo_*_b0.1.yaml, identical except data): base = checkpoints/sft, frozen
 SFT reference; LoRA rank 64, scale 2.0, dropout 0, all linear layers of all 28 blocks (69.7M
@@ -191,7 +194,7 @@ Observations:
   (AlpacaEval). The BFCL regression is carried forward and reported; β0.3 is the documented
   balanced alternative.
 
-## Phase 4: GRPO (2026-12-30, commit 531a6c7, configs/grpo.yaml, scripts/queue_grpo.sh)
+## Phase 4: GRPO (2026-12-30, commit b737cc4, configs/grpo.yaml, scripts/queue_grpo.sh)
 
 Base checkpoint: `checkpoints/dpo_onpolicy_b0.05` (fused). Policy = LoRA on it; reference = the
 same frozen model.

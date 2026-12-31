@@ -48,7 +48,7 @@
  },
  "name": "dpo_onpolicy_b0.05",
  "model": "checkpoints/dpo_onpolicy_b0.05",
- "git_commit": "9a153fe",
+ "git_commit": "abe3800",
  "date": "2026-12-30",
  "settings": {
   "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",

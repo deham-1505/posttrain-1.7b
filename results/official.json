@@ -48,7 +48,7 @@
  },
  "name": "official",
  "model": "models/Qwen3-1.7B",
- "git_commit": "cb48f7e",
+ "git_commit": "890f1f0",
  "date": "2026-12-29",
  "settings": {
   "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",

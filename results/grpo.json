@@ -48,7 +48,7 @@
  },
  "name": "grpo",
  "model": "checkpoints/grpo",
- "git_commit": "4882247",
+ "git_commit": "27b2197",
  "date": "2026-12-30",
  "settings": {
   "chat_template": "Qwen3-1.7B (official) template, enable_thinking=False",

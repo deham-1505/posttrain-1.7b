@@ -186,11 +186,10 @@ Finding these changed the results as much as any hyperparameter:
 ## Models
 
 On Hugging Face (bf16, loads with `transformers` or `mlx-lm`, thinking off):
-*links will be added after publishing*
 
-- `Qwen3-1.7B-Base-SFT-SmolTalk`: after SFT
-- `Qwen3-1.7B-Base-SFT-DPO-OnPolicy`: after DPO
-- `Qwen3-1.7B-Base-SFT-DPO-GRPO`: final
+- [Deham15/Qwen3-1.7B-Base-SFT-SmolTalk](https://huggingface.co/Deham15/Qwen3-1.7B-Base-SFT-SmolTalk): after SFT
+- [Deham15/Qwen3-1.7B-Base-SFT-DPO-OnPolicy](https://huggingface.co/Deham15/Qwen3-1.7B-Base-SFT-DPO-OnPolicy): after DPO
+- [Deham15/Qwen3-1.7B-Base-SFT-DPO-GRPO](https://huggingface.co/Deham15/Qwen3-1.7B-Base-SFT-DPO-GRPO): final
 
 ## Reproduce
 
